@@ -76,6 +76,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
+    @ExceptionHandler(ServicioExternoException.class)
+    public ResponseEntity<ErrorDetalleDTO> manejarServicioExterno(ServicioExternoException ex, HttpServletRequest request) {
+        HttpStatus status = ex.getStatus() != null ? ex.getStatus() : HttpStatus.BAD_GATEWAY;
+        ErrorDetalleDTO error = new ErrorDetalleDTO(
+                LocalDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(status).body(error);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorDetalleDTO> manejarErrorGeneral(Exception ex, HttpServletRequest request) {
         ErrorDetalleDTO error = new ErrorDetalleDTO(

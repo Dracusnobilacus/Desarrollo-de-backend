@@ -36,15 +36,11 @@ public class PedidosItemWriter implements ItemWriter<Pedido> {
         for (Pedido pedido : chunk.getItems()) {
             try {
                 log.info("Llamando a servicio-inventario para liberar stock del pedido id={}", pedido.getId());
-                boolean liberado = inventarioClient.liberarReservasPorPedido(pedido.getId());
-                if (liberado) {
-                    log.info("Stock liberado exitosamente en inventario para pedido id={}", pedido.getId());
-                } else {
-                    log.warn("No se pudo liberar stock en inventario para pedido id={}", pedido.getId());
-                }
+                inventarioClient.liberarReservasPorPedido(pedido.getId());
+                log.info("Stock liberado exitosamente en inventario para pedido id={}", pedido.getId());
             } catch (Exception e) {
                 log.error("Error al comunicarse con servicio-inventario para liberar stock del pedido id={}: {}",
-                        pedido.getId(), e.getMessage());
+                        pedido.getId(), e.getMessage(), e);
             }
         }
     }

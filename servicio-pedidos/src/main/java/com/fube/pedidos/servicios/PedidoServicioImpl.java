@@ -64,21 +64,25 @@ public class PedidoServicioImpl implements PedidoServicio {
 
         // 5. Reservar el stock de cada ítem contra servicio-inventario
         for (ItemPedido item : pedidoGuardado.getItems()) {
-            boolean reservado = inventarioClient.reservarItem(
-                    pedidoGuardado.getId(),
-                    item.getProductoId(),
-                    item.getCantidad()
-            );
-
-            if (!reservado) {
-                log.warn("Stock insuficiente en servicio-inventario para productoId={}", item.getProductoId());
+            try {
+                inventarioClient.reservarItem(
+                        pedidoGuardado.getId(),
+                        item.getProductoId(),
+                        item.getCantidad()
+                );
+            } catch (RuntimeException e) {
+                log.warn("Falló la reserva en servicio-inventario para productoId={}: {}",
+                        item.getProductoId(), e.getMessage());
                 // Si falla uno, liberamos las reservas que se hayan hecho previamente para este pedido
-                inventarioClient.liberarReservasPorPedido(pedidoGuardado.getId());
+                try {
+                    inventarioClient.liberarReservasPorPedido(pedidoGuardado.getId());
+                } catch (Exception compEx) {
+                    log.error("Error al compensar/liberar reservas del pedido id={}: {}",
+                            pedidoGuardado.getId(), compEx.getMessage(), compEx);
+                }
                 // Eliminamos el pedido de la base de datos para no dejarlo inconsistente
                 repositorio.delete(pedidoGuardado);
-                throw new StockInsuficienteException(
-                        "Stock insuficiente para el producto ID " + item.getProductoId() + ". El pedido no pudo crearse."
-                );
+                throw e;
             }
         }
 
