@@ -1,20 +1,19 @@
 package com.fube.clientes.servicios;
 
+import lombok.extern.slf4j.Slf4j;
+
 import com.statsig.sdk.Statsig;
 import com.statsig.sdk.StatsigUser;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 public class StatsigService {
-
-    private static final Logger log = LoggerFactory.getLogger(StatsigService.class);
 
     @Value("${statsig.server-secret-key:secret-key-placeholder}")
     private String serverSecretKey;
