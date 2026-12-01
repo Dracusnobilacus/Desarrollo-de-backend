@@ -66,7 +66,7 @@ class PedidoServicioTest {
     void crearPedido_exitoso() {
         when(clienteClient.existeCliente(10L)).thenReturn(true);
         when(repositorio.save(any(Pedido.class))).thenReturn(pedido);
-        when(inventarioClient.reservarItem(eq(1L), eq(5L), eq(2))).thenReturn(true);
+        doNothing().when(inventarioClient).reservarItem(eq(1L), eq(5L), eq(2));
 
         PedidoDTO resultado = servicio.crear(pedido);
 
@@ -94,7 +94,8 @@ class PedidoServicioTest {
     void crearPedido_stockInsuficiente_lanzaExcepcion() {
         when(clienteClient.existeCliente(10L)).thenReturn(true);
         when(repositorio.save(any(Pedido.class))).thenReturn(pedido);
-        when(inventarioClient.reservarItem(eq(1L), eq(5L), eq(2))).thenReturn(false);
+        doThrow(new StockInsuficienteException("Stock insuficiente"))
+                .when(inventarioClient).reservarItem(eq(1L), eq(5L), eq(2));
 
         assertThrows(StockInsuficienteException.class, () -> servicio.crear(pedido));
 

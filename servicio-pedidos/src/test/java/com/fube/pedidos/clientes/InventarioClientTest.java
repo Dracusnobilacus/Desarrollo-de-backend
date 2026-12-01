@@ -1,5 +1,8 @@
 package com.fube.pedidos.clientes;
 
+import com.fube.pedidos.excepciones.RecursoNoEncontradoException;
+import com.fube.pedidos.excepciones.ServicioExternoException;
+import com.fube.pedidos.excepciones.StockInsuficienteException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -8,11 +11,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -37,21 +42,39 @@ class InventarioClientTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"id\":1,\"productoId\":10,\"pedidoId\":1,\"cantidad\":2,\"estado\":\"ACTIVA\"}"));
 
-        boolean resultado = inventarioClient.reservarItem(1L, 10L, 2);
-
-        assertTrue(resultado);
+        assertDoesNotThrow(() -> inventarioClient.reservarItem(1L, 10L, 2));
         mockServer.verify();
     }
 
     @Test
-    void testReservarItem_SinStock_RetornaFalse() {
+    void testReservarItem_SinStock_LanzaStockInsuficienteException() {
         mockServer.expect(requestTo("http://localhost:8081/api/inventario/reservas"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withStatus(HttpStatus.CONFLICT));
 
-        boolean resultado = inventarioClient.reservarItem(1L, 10L, 500);
+        assertThrows(StockInsuficienteException.class, () -> inventarioClient.reservarItem(1L, 10L, 500));
+        mockServer.verify();
+    }
 
-        assertFalse(resultado);
+    @Test
+    void testReservarItem_ProductoNoEncontrado_LanzaRecursoNoEncontradoException() {
+        mockServer.expect(requestTo("http://localhost:8081/api/inventario/reservas"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThrows(RecursoNoEncontradoException.class, () -> inventarioClient.reservarItem(1L, 999L, 2));
+        mockServer.verify();
+    }
+
+    @Test
+    void testReservarItem_ErrorServidor_LanzaServicioExternoException() {
+        mockServer.expect(requestTo("http://localhost:8081/api/inventario/reservas"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withServerError());
+
+        ServicioExternoException ex = assertThrows(ServicioExternoException.class,
+                () -> inventarioClient.reservarItem(1L, 10L, 2));
+        assertEquals(HttpStatus.BAD_GATEWAY, ex.getStatus());
         mockServer.verify();
     }
 
@@ -61,21 +84,17 @@ class InventarioClientTest {
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
-        boolean resultado = inventarioClient.liberarReservasPorPedido(1L);
-
-        assertTrue(resultado);
+        assertDoesNotThrow(() -> inventarioClient.liberarReservasPorPedido(1L));
         mockServer.verify();
     }
 
     @Test
-    void testLiberarReservasPorPedido_CuandoFalla_RetornaFalse() {
+    void testLiberarReservasPorPedido_CuandoNoExiste_LanzaRecursoNoEncontradoException() {
         mockServer.expect(requestTo("http://localhost:8081/api/inventario/pedidos/99/reservas"))
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        boolean resultado = inventarioClient.liberarReservasPorPedido(99L);
-
-        assertFalse(resultado);
+        assertThrows(RecursoNoEncontradoException.class, () -> inventarioClient.liberarReservasPorPedido(99L));
         mockServer.verify();
     }
 }

@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:pedidosbatchtest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -64,8 +63,6 @@ class PedidosBatchTest {
         assertEquals(1, instanciasAlInicio.size());
 
         // 2. Insertar 15 pedidos CREADOS vencidos (>24hs, más de 1 chunk de 10), 2 recientes y 1 CONFIRMADO vencido
-        when(inventarioClient.liberarReservasPorPedido(anyLong())).thenReturn(true);
-
         LocalDateTime hace30Horas = LocalDateTime.now().minusHours(30);
         LocalDateTime hace2Horas = LocalDateTime.now().minusHours(2);
 
